@@ -46,7 +46,7 @@ class FolderController extends Controller
             'name' => $validated['name'],
             'parent_id' => $validated['parent_id'] ?? null,
             'department' => $validated['department'] ?? $user->department,
-            'created_by' => $user->id,
+            'owner_id' => $user->id,
         ]);
 
         AuditLog::create([
