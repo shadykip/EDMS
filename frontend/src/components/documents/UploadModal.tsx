@@ -56,7 +56,7 @@ export function UploadModal({ open, folderId, onClose, onUploaded }: UploadModal
         <div className="fixed inset-0 z-50 bg-zinc-950/40 backdrop-blur-[1px] flex items-center justify-center p-4">
             <form
                 onSubmit={handleSubmit}
-                className="bg-white border border-zinc-200 rounded-lg max-w-md w-full p-5 space-y-4 shadow-xl text-xs"
+                className="bg-white border border-zinc-200 rounded-lg max-w-md w-full p-5 space-y-4 shadow-xl text-sm"
             >
                 <div className="flex items-center justify-between border-b border-zinc-100 pb-3">
                     <span className="font-semibold text-sm text-zinc-900">Register Document</span>
@@ -79,7 +79,7 @@ export function UploadModal({ open, folderId, onClose, onUploaded }: UploadModal
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
                         placeholder="e.g., Vendor Compliance Policy 2026"
-                        className="w-full h-8 rounded-md border border-zinc-300 px-2.5 focus:outline-none focus:border-zinc-500"
+                        className="w-full h-9 rounded-md border border-zinc-300 px-2.5 focus:outline-none focus:border-zinc-500"
                     />
                 </div>
 
@@ -90,7 +90,7 @@ export function UploadModal({ open, folderId, onClose, onUploaded }: UploadModal
                         value={tags}
                         onChange={(e) => setTags(e.target.value)}
                         placeholder="legal, iso27001, policy"
-                        className="w-full h-8 rounded-md border border-zinc-300 px-2.5 focus:outline-none focus:border-zinc-500"
+                        className="w-full h-9 rounded-md border border-zinc-300 px-2.5 focus:outline-none focus:border-zinc-500"
                     />
                 </div>
 
@@ -100,9 +100,9 @@ export function UploadModal({ open, folderId, onClose, onUploaded }: UploadModal
                         type="file"
                         required
                         onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                        className="w-full text-xs file:mr-3 file:h-8 file:px-3 file:rounded-md file:border-0 file:bg-zinc-100 file:text-zinc-800 file:font-medium hover:file:bg-zinc-200"
+                        className="w-full text-sm file:mr-3 file:h-9 file:px-3 file:rounded-md file:border-0 file:bg-zinc-100 file:text-zinc-800 file:font-medium hover:file:bg-zinc-200"
                     />
-                    <p className="text-[11px] text-zinc-400">
+                    <p className="text-sm text-zinc-400">
                         Verified via magic-byte inspection (PDF, DOCX, XLSX, PPTX, PNG, JPG, TXT, CSV).
                     </p>
                 </div>
@@ -111,14 +111,14 @@ export function UploadModal({ open, folderId, onClose, onUploaded }: UploadModal
                     <button
                         type="button"
                         onClick={onClose}
-                        className="h-8 px-3 rounded-md text-zinc-600 hover:bg-zinc-100 font-medium"
+                        className="h-9 px-3 rounded-md text-zinc-600 hover:bg-zinc-100 font-medium"
                     >
                         Cancel
                     </button>
                     <button
                         type="submit"
                         disabled={uploading}
-                        className="h-8 px-3.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white font-medium disabled:opacity-50"
+                        className="h-9 px-3.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white font-medium disabled:opacity-50"
                     >
                         {uploading ? 'Ingesting...' : 'Upload & Index'}
                     </button>

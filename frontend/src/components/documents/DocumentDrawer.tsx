@@ -131,7 +131,7 @@ export function DocumentDrawer({ documentId, onClose, onMutated }: DocumentDrawe
                 <div className="px-5 py-3.5 border-b border-zinc-200 flex items-start justify-between gap-4">
                     <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                            <span className="font-mono text-xs font-medium text-zinc-500">
+                            <span className="font-mono text-sm font-medium text-zinc-500">
                                 {doc.reference_code}
                             </span>
                             <StatusBadge status={doc.status} />
@@ -143,7 +143,7 @@ export function DocumentDrawer({ documentId, onClose, onMutated }: DocumentDrawe
                         {canManage && doc.status === 'draft' && (
                             <button
                                 onClick={() => changeStatus('pending_approval')}
-                                className="h-7 px-2.5 bg-zinc-900 hover:bg-zinc-800 text-white rounded text-xs font-medium inline-flex items-center gap-1"
+                                className="h-8 px-2.5 bg-zinc-900 hover:bg-zinc-800 text-white rounded text-sm font-medium inline-flex items-center gap-1"
                             >
                                 <Clock className="w-3 h-3" /> Request Approval
                             </button>
@@ -152,13 +152,13 @@ export function DocumentDrawer({ documentId, onClose, onMutated }: DocumentDrawe
                             <>
                                 <button
                                     onClick={() => changeStatus('approved')}
-                                    className="h-7 px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs font-medium inline-flex items-center gap-1"
+                                    className="h-8 px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-sm font-medium inline-flex items-center gap-1"
                                 >
                                     <CheckCircle2 className="w-3 h-3" /> Approve
                                 </button>
                                 <button
                                     onClick={() => changeStatus('draft')}
-                                    className="h-7 px-2.5 border border-zinc-300 hover:bg-zinc-50 text-zinc-700 rounded text-xs font-medium"
+                                    className="h-8 px-2.5 border border-zinc-300 hover:bg-zinc-50 text-zinc-700 rounded text-sm font-medium"
                                 >
                                     Reject
                                 </button>
@@ -167,7 +167,7 @@ export function DocumentDrawer({ documentId, onClose, onMutated }: DocumentDrawe
                         {canManage && doc.status === 'approved' && (
                             <button
                                 onClick={() => changeStatus('archived')}
-                                className="h-7 px-2.5 border border-zinc-300 hover:bg-zinc-50 text-zinc-700 rounded text-xs font-medium inline-flex items-center gap-1"
+                                className="h-8 px-2.5 border border-zinc-300 hover:bg-zinc-50 text-zinc-700 rounded text-sm font-medium inline-flex items-center gap-1"
                             >
                                 <Archive className="w-3 h-3" /> Archive
                             </button>
@@ -188,7 +188,7 @@ export function DocumentDrawer({ documentId, onClose, onMutated }: DocumentDrawe
                     </div>
                 </div>
 
-                <div className="px-5 border-b border-zinc-200 flex items-center gap-5 text-xs bg-zinc-50/70">
+                <div className="px-5 border-b border-zinc-200 flex items-center gap-5 text-sm bg-zinc-50/70">
                     {[
                         { id: 'preview', label: 'Preview', icon: Eye },
                         { id: 'versions', label: `Versions (${doc.versions?.length ?? 1})`, icon: GitBranch },
@@ -205,7 +205,7 @@ export function DocumentDrawer({ documentId, onClose, onMutated }: DocumentDrawe
                                     : 'border-transparent text-zinc-500 hover:text-zinc-800'
                                     }`}
                             >
-                                <Icon className="w-3.5 h-3.5" />
+                                <Icon className="w-4 h-4" />
                                 <span>{t.label}</span>
                             </button>
                         );
@@ -216,7 +216,7 @@ export function DocumentDrawer({ documentId, onClose, onMutated }: DocumentDrawe
                     {tab === 'preview' && (
                         <div className="h-full flex flex-col">
                             {!previewUrl ? (
-                                <div className="flex-1 flex items-center justify-center text-xs text-zinc-400">
+                                <div className="flex-1 flex items-center justify-center text-sm text-zinc-400">
                                     Signing short-lived MinIO URL...
                                 </div>
                             ) : previewMime.startsWith('image/') ? (
@@ -237,14 +237,14 @@ export function DocumentDrawer({ documentId, onClose, onMutated }: DocumentDrawe
                             ) : (
                                 <div className="flex-1 flex flex-col items-center justify-center border border-dashed border-zinc-300 rounded-lg p-8 text-center">
                                     <FileTypeIcon mime={previewMime} />
-                                    <p className="text-xs font-medium text-zinc-800 mt-3">
+                                    <p className="text-sm font-medium text-zinc-800 mt-3">
                                         Inline browser preview unavailable for {previewMime}
                                     </p>
                                     <button
                                         onClick={triggerDownload}
-                                        className="mt-3 h-8 px-3 bg-zinc-900 text-white rounded text-xs font-medium inline-flex items-center gap-1.5"
+                                        className="mt-3 h-9 px-3 bg-zinc-900 text-white rounded text-sm font-medium inline-flex items-center gap-1.5"
                                     >
-                                        <ArrowUpRight className="w-3.5 h-3.5" /> Download Original File
+                                        <ArrowUpRight className="w-4 h-4" /> Download Original File
                                     </button>
                                 </div>
                             )}
@@ -256,13 +256,13 @@ export function DocumentDrawer({ documentId, onClose, onMutated }: DocumentDrawe
                             {canManage && doc.status !== 'archived' && (
                                 <div className="p-3.5 rounded-lg border border-zinc-200 bg-zinc-50 flex items-center justify-between gap-4">
                                     <div>
-                                        <p className="text-xs font-medium text-zinc-900">Commit New Revision</p>
-                                        <p className="text-[11px] text-zinc-500">
+                                        <p className="text-sm font-medium text-zinc-900">Commit New Revision</p>
+                                        <p className="text-sm text-zinc-500">
                                             Appends an immutable version and returns state to Draft.
                                         </p>
                                     </div>
-                                    <label className="cursor-pointer h-8 px-3 bg-zinc-900 hover:bg-zinc-800 text-white rounded text-xs font-medium inline-flex items-center gap-1.5">
-                                        <Upload className="w-3.5 h-3.5" />
+                                    <label className="cursor-pointer h-9 px-3 bg-zinc-900 hover:bg-zinc-800 text-white rounded text-sm font-medium inline-flex items-center gap-1.5">
+                                        <Upload className="w-4 h-4" />
                                         <span>Upload Revision</span>
                                         <input
                                             type="file"
@@ -282,7 +282,7 @@ export function DocumentDrawer({ documentId, onClose, onMutated }: DocumentDrawe
                                     return (
                                         <div
                                             key={ver.id}
-                                            className="p-3.5 flex items-start justify-between gap-4 text-xs"
+                                            className="p-3.5 flex items-start justify-between gap-4 text-sm"
                                         >
                                             <div className="min-w-0">
                                                 <div className="flex items-center gap-2">
@@ -290,16 +290,16 @@ export function DocumentDrawer({ documentId, onClose, onMutated }: DocumentDrawe
                                                         v{ver.version_number}.0
                                                     </span>
                                                     {isCurrent && (
-                                                        <span className="px-1.5 py-0.2 rounded bg-zinc-900 text-white text-[10px] font-medium">
+                                                        <span className="px-1.5 py-0.2 rounded bg-zinc-900 text-white text-sm font-medium">
                                                             HEAD
                                                         </span>
                                                     )}
-                                                    <span className="text-zinc-400 font-mono text-[11px]">
+                                                    <span className="text-zinc-400 font-mono text-sm">
                                                         {formatBytes(ver.file_size)}
                                                     </span>
                                                 </div>
                                                 <p className="text-zinc-700 mt-1">{ver.change_summary}</p>
-                                                <p className="font-mono text-[10px] text-zinc-400 mt-1 truncate">
+                                                <p className="font-mono text-sm text-zinc-400 mt-1 truncate">
                                                     SHA256: {ver.sha256_hash}
                                                 </p>
                                             </div>
@@ -307,7 +307,7 @@ export function DocumentDrawer({ documentId, onClose, onMutated }: DocumentDrawe
                                             {canManage && doc.status === 'draft' && !isCurrent && (
                                                 <button
                                                     onClick={() => rollback(ver.id)}
-                                                    className="h-7 px-2.5 border border-zinc-300 hover:bg-zinc-50 rounded text-[11px] font-medium inline-flex items-center gap-1 shrink-0"
+                                                    className="h-8 px-2.5 border border-zinc-300 hover:bg-zinc-50 rounded text-sm font-medium inline-flex items-center gap-1 shrink-0"
                                                 >
                                                     <RotateCcw className="w-3 h-3" /> Rollback
                                                 </button>
@@ -320,7 +320,7 @@ export function DocumentDrawer({ documentId, onClose, onMutated }: DocumentDrawe
                     )}
 
                     {tab === 'access' && (
-                        <form onSubmit={grantAccess} className="max-w-md space-y-4 text-xs">
+                        <form onSubmit={grantAccess} className="max-w-md space-y-4 text-sm">
                             <div>
                                 <h3 className="font-medium text-zinc-900">Grant Resource Access</h3>
                                 <p className="text-zinc-500 mt-0.5">
@@ -331,7 +331,7 @@ export function DocumentDrawer({ documentId, onClose, onMutated }: DocumentDrawe
                                 <select
                                     value={granteeType}
                                     onChange={(e) => setGranteeType(e.target.value as any)}
-                                    className="h-8 rounded-md border border-zinc-300 px-2.5 bg-white"
+                                    className="h-9 rounded-md border border-zinc-300 px-2.5 bg-white"
                                 >
                                     <option value="department">Department</option>
                                     <option value="user">User ID</option>
@@ -339,7 +339,7 @@ export function DocumentDrawer({ documentId, onClose, onMutated }: DocumentDrawe
                                 <select
                                     value={accessLevel}
                                     onChange={(e) => setAccessLevel(e.target.value as any)}
-                                    className="h-8 rounded-md border border-zinc-300 px-2.5 bg-white"
+                                    className="h-9 rounded-md border border-zinc-300 px-2.5 bg-white"
                                 >
                                     <option value="view">View Only</option>
                                     <option value="manage">Edit / Manage</option>
@@ -351,13 +351,13 @@ export function DocumentDrawer({ documentId, onClose, onMutated }: DocumentDrawe
                                 value={granteeId}
                                 onChange={(e) => setGranteeId(e.target.value)}
                                 placeholder={granteeType === 'department' ? 'Department name (e.g. Finance)' : 'User ID'}
-                                className="w-full h-8 rounded-md border border-zinc-300 px-3"
+                                className="w-full h-9 rounded-md border border-zinc-300 px-3"
                             />
                             <button
                                 type="submit"
-                                className="h-8 px-3 bg-zinc-900 hover:bg-zinc-800 text-white rounded-md font-medium inline-flex items-center gap-1.5"
+                                className="h-9 px-3 bg-zinc-900 hover:bg-zinc-800 text-white rounded-md font-medium inline-flex items-center gap-1.5"
                             >
-                                <UserPlus className="w-3.5 h-3.5" /> Add Permission
+                                <UserPlus className="w-4 h-4" /> Add Permission
                             </button>
                         </form>
                     )}
@@ -365,16 +365,16 @@ export function DocumentDrawer({ documentId, onClose, onMutated }: DocumentDrawe
                     {tab === 'audit' && (
                         <div className="border border-zinc-200 rounded-lg divide-y divide-zinc-100">
                             {auditLogs.map((log) => (
-                                <div key={log.id} className="p-3 text-xs flex items-start justify-between gap-4">
+                                <div key={log.id} className="p-3 text-sm flex items-start justify-between gap-4">
                                     <div className="min-w-0">
                                         <span className="font-mono font-medium text-zinc-900">{log.action}</span>
                                         {log.new_values && (
-                                            <pre className="text-[11px] text-zinc-500 mt-1 overflow-x-auto">
+                                            <pre className="text-sm text-zinc-500 mt-1 overflow-x-auto">
                                                 {JSON.stringify(log.new_values)}
                                             </pre>
                                         )}
                                     </div>
-                                    <div className="text-right text-[11px] font-mono text-zinc-400 shrink-0">
+                                    <div className="text-right text-sm font-mono text-zinc-400 shrink-0">
                                         <div>{new Date(log.created_at).toLocaleString()}</div>
                                         <div>{log.ip_address ?? 'internal'}</div>
                                     </div>

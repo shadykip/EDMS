@@ -21,18 +21,18 @@ export function DocumentTable({
     return (
         <main className="flex-1 overflow-auto bg-white">
             <table className="w-full text-left border-collapse">
-                <thead className="sticky top-0 bg-zinc-50/95 backdrop-blur-xs border-b border-zinc-200 text-[11px] font-medium uppercase tracking-wider text-zinc-500 z-10">
+                <thead className="sticky top-0 bg-zinc-50/95 backdrop-blur-xs border-b border-zinc-200 text-xs font-medium uppercase tracking-wider text-zinc-500 z-10">
                     <tr>
-                        <th className="py-2.5 px-4 w-36">Reference</th>
-                        <th className="py-2.5 px-4">Document</th>
-                        <th className="py-2.5 px-4 w-32">State</th>
-                        <th className="py-2.5 px-4 w-24 hidden sm:table-cell">Revision</th>
-                        <th className="py-2.5 px-4 w-28 hidden md:table-cell">Size</th>
-                        <th className="py-2.5 px-4 w-36 hidden lg:table-cell">Updated</th>
-                        <th className="py-2.5 px-4 w-24 text-right"></th>
+                        <th className="py-3.5 px-4 w-40">Reference</th>
+                        <th className="py-3.5 px-4">Document</th>
+                        <th className="py-3.5 px-4 w-32">State</th>
+                        <th className="py-3.5 px-4 w-24 hidden sm:table-cell">Revision</th>
+                        <th className="py-3.5 px-4 w-28 hidden md:table-cell">Size</th>
+                        <th className="py-3.5 px-4 w-40 hidden lg:table-cell">Updated</th>
+                        <th className="py-3.5 px-4 w-24 text-right"></th>
                     </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-100 text-xs">
+                <tbody className="divide-y divide-zinc-100 text-sm">
                     {loading ? (
                         <tr>
                             <td colSpan={7} className="py-12 text-center text-zinc-400">
@@ -58,10 +58,10 @@ export function DocumentTable({
                                     className={`group cursor-pointer transition ${isSelected ? 'bg-zinc-100/90' : 'hover:bg-zinc-50'
                                         }`}
                                 >
-                                    <td className="py-2.5 px-4 font-mono text-[11px] font-medium text-zinc-600 tabular-nums whitespace-nowrap">
+                                    <td className="py-3.5 px-4 font-mono text-xs font-medium text-zinc-600 tabular-nums whitespace-nowrap">
                                         {doc.reference_code}
                                     </td>
-                                    <td className="py-2.5 px-4">
+                                    <td className="py-3.5 px-4">
                                         <div className="flex items-center gap-2.5 min-w-0">
                                             <FileTypeIcon mime={doc.current_version?.mime_type} />
                                             <div className="min-w-0">
@@ -73,7 +73,7 @@ export function DocumentTable({
                                                         {doc.tags.map((t) => (
                                                             <span
                                                                 key={t}
-                                                                className="text-[10px] font-mono text-zinc-500 bg-zinc-100 px-1.5 rounded"
+                                                                className="text-xs font-mono text-zinc-500 bg-zinc-100 px-1.5 rounded"
                                                             >
                                                                 {t}
                                                             </span>
@@ -83,20 +83,20 @@ export function DocumentTable({
                                             </div>
                                         </div>
                                     </td>
-                                    <td className="py-2.5 px-4 whitespace-nowrap">
+                                    <td className="py-3.5 px-4 whitespace-nowrap">
                                         <StatusBadge status={doc.status} />
                                     </td>
-                                    <td className="py-2.5 px-4 font-mono text-[11px] text-zinc-500 tabular-nums hidden sm:table-cell">
+                                    <td className="py-3.5 px-4 font-mono text-xs text-zinc-500 tabular-nums hidden sm:table-cell">
                                         v{doc.current_version?.version_number ?? 1}.0
                                     </td>
-                                    <td className="py-2.5 px-4 font-mono text-[11px] text-zinc-500 tabular-nums hidden md:table-cell">
+                                    <td className="py-3.5 px-4 font-mono text-xs text-zinc-500 tabular-nums hidden md:table-cell">
                                         {formatBytes(doc.current_version?.file_size)}
                                     </td>
-                                    <td className="py-2.5 px-4 text-[11px] text-zinc-500 tabular-nums hidden lg:table-cell">
+                                    <td className="py-3.5 px-4 text-xs text-zinc-500 tabular-nums hidden lg:table-cell">
                                         {new Date(doc.updated_at).toLocaleDateString()}
                                     </td>
                                     <td
-                                        className="py-2.5 px-4 text-right whitespace-nowrap"
+                                        className="py-3.5 px-4 text-right whitespace-nowrap"
                                         onClick={(e) => e.stopPropagation()}
                                     >
                                         <div className="inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 transition">
@@ -105,14 +105,14 @@ export function DocumentTable({
                                                 title="Inspect & Preview"
                                                 className="p-1.5 text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/70 rounded"
                                             >
-                                                <Eye className="w-3.5 h-3.5" />
+                                                <Eye className="w-4 h-4" />
                                             </button>
                                             <button
                                                 onClick={() => onDownload(doc.id)}
                                                 title="Download Original"
                                                 className="p-1.5 text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/70 rounded"
                                             >
-                                                <Download className="w-3.5 h-3.5" />
+                                                <Download className="w-4 h-4" />
                                             </button>
                                         </div>
                                     </td>

@@ -34,9 +34,9 @@ export function StatusBadge({ status }: { status: DmsDocument['status'] }) {
     const meta = STATUS_CONFIG[status];
     return (
         <span
-            className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-[11px] font-medium ${meta.bg} ${meta.text}`}
+            className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-xs font-medium ${meta.bg} ${meta.text}`}
         >
-            <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
+            <span className={`w-2 h-2 rounded-full ${meta.dot}`} />
             {meta.label}
         </span>
     );

@@ -37,7 +37,7 @@ export function Topbar({
     }, []);
 
     return (
-        <header className="h-12 bg-white border-b border-zinc-200 px-4 flex items-center justify-between gap-3 shrink-0">
+        <header className="h-14 bg-white border-b border-zinc-200 px-4 flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-2.5 min-w-0">
                 <button
                     onClick={onOpenMobileNav}
@@ -46,7 +46,7 @@ export function Topbar({
                     <Menu className="w-4 h-4" />
                 </button>
 
-                <div className="flex items-center gap-1.5 text-xs text-zinc-500 truncate">
+                <div className="flex items-center gap-1.5 text-sm text-zinc-500 truncate">
                     <button
                         onClick={() => navigate('/documents')}
                         className="hover:text-zinc-900 font-medium text-zinc-700"
@@ -55,13 +55,13 @@ export function Topbar({
                     </button>
                     {activeFolder && (
                         <>
-                            <ChevronRight className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                            <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
                             <span className="text-zinc-900 font-medium truncate">{activeFolder.name}</span>
                         </>
                     )}
                     {statusFilter && (
                         <>
-                            <ChevronRight className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                            <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
                             <span className="text-zinc-900 font-medium capitalize">
                                 {statusFilter.replace('_', ' ')}
                             </span>
@@ -78,14 +78,14 @@ export function Topbar({
                 className="flex-1 max-w-md"
             >
                 <div className="relative flex items-center">
-                    <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 pointer-events-none" />
+                    <Search className="w-4 h-4 text-zinc-400 absolute left-2.5 pointer-events-none" />
                     <input
                         ref={inputRef}
                         type="text"
                         value={searchQuery}
                         onChange={(e) => onSearchChange(e.target.value)}
                         placeholder="Search DOC-ID, title, or indexed content..."
-                        className="w-full h-8 pl-8 pr-8 rounded-md bg-zinc-100/80 border border-zinc-200/80 text-xs text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:outline-none focus:border-zinc-400 transition"
+                        className="w-full h-9 pl-8 pr-8 rounded-md bg-zinc-100/80 border border-zinc-200/80 text-sm text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:outline-none focus:border-zinc-400 transition"
                     />
                     {searchQuery ? (
                         <button
@@ -96,7 +96,7 @@ export function Topbar({
                             }}
                             className="absolute right-2 text-zinc-400 hover:text-zinc-700"
                         >
-                            <X className="w-3.5 h-3.5" />
+                            <X className="w-4 h-4" />
                         </button>
                     ) : (
                         <kbd className="hidden sm:inline-block absolute right-2 px-1.5 py-0.2 text-[10px] font-mono text-zinc-400 bg-white border border-zinc-200 rounded">
@@ -108,9 +108,9 @@ export function Topbar({
 
             <button
                 onClick={onOpenUpload}
-                className="h-8 px-3 bg-zinc-900 hover:bg-zinc-800 text-white rounded-md text-xs font-medium inline-flex items-center gap-1.5 shrink-0 transition"
+                className="h-9 px-3 bg-zinc-900 hover:bg-zinc-800 text-white rounded-md text-sm font-medium inline-flex items-center gap-1.5 shrink-0 transition"
             >
-                <Upload className="w-3.5 h-3.5" />
+                <Upload className="w-4 h-4" />
                 <span>New Document</span>
             </button>
         </header>
