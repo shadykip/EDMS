@@ -230,7 +230,7 @@ export function DocumentDrawer({ documentId, onClose, onMutated }: DocumentDrawe
                             ) : previewMime === 'application/pdf' || previewMime.startsWith('text/') ? (
                                 <iframe
                                     src={previewUrl}
-                                    sandbox="allow-same-origin"
+                                    
                                     title="Sandboxed Document Preview"
                                     className="w-full flex-1 rounded-lg border border-zinc-200 bg-white"
                                 />
