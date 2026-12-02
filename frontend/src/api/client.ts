@@ -2,7 +2,7 @@ export interface User {
   id: number;
   name: string;
   email: string;
-  role: 'admin' | 'manager' | 'member';
+  role: 'admin' | 'manager' | 'member' | 'user';
   department: string | null;
 }
 
@@ -50,6 +50,18 @@ export interface AuditEntry {
   old_values: Record<string, unknown> | null;
   new_values: Record<string, unknown> | null;
   ip_address: string | null;
+  created_at: string;
+}
+
+export interface ResourcePermissionGrant {
+  id: string;
+  resource_type: 'folder' | 'document';
+  resource_id: string;
+  grantee_type: 'user' | 'department';
+  grantee_id: string;
+  grantee_label: string;
+  grantee_meta: string | null;
+  access_level: 'view' | 'manage';
   created_at: string;
 }
 

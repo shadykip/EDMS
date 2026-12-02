@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { ChevronRight, Menu, Search, Upload, X } from 'lucide-react';
+import { ChevronRight, Lock, Menu, Search, Upload, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { type Folder } from '../../api/client';
 
@@ -11,6 +11,7 @@ interface TopbarProps {
     onSearchSubmit: () => void;
     onOpenMobileNav: () => void;
     onOpenUpload: () => void;
+    onOpenFolderAccess?: () => void;
 }
 
 export function Topbar({
@@ -21,6 +22,7 @@ export function Topbar({
     onSearchSubmit,
     onOpenMobileNav,
     onOpenUpload,
+    onOpenFolderAccess,
 }: TopbarProps) {
     const navigate = useNavigate();
     const inputRef = useRef<HTMLInputElement>(null);
@@ -106,13 +108,26 @@ export function Topbar({
                 </div>
             </form>
 
-            <button
-                onClick={onOpenUpload}
-                className="h-9 px-3 bg-zinc-900 hover:bg-zinc-800 text-white rounded-md text-sm font-medium inline-flex items-center gap-1.5 shrink-0 transition"
-            >
-                <Upload className="w-4 h-4" />
-                <span>New Document</span>
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+                {activeFolder && onOpenFolderAccess && (
+                    <button
+                        type="button"
+                        onClick={onOpenFolderAccess}
+                        className="h-9 px-3 border border-zinc-300 hover:bg-zinc-50 text-zinc-700 rounded-md text-sm font-medium inline-flex items-center gap-1.5 transition"
+                    >
+                        <Lock className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Folder Access</span>
+                    </button>
+                )}
+
+                <button
+                    onClick={onOpenUpload}
+                    className="h-9 px-3 bg-zinc-900 hover:bg-zinc-800 text-white rounded-md text-sm font-medium inline-flex items-center gap-1.5 transition"
+                >
+                    <Upload className="w-4 h-4" />
+                    <span>New Document</span>
+                </button>
+            </div>
         </header>
     );
 }

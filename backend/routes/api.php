@@ -4,6 +4,8 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DocumentController;
 use App\Http\Controllers\Api\FolderController;
 use App\Http\Controllers\Api\PermissionController;
+use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 // Public Authentication (rate-limited against brute-force)
@@ -13,6 +15,16 @@ Route::post('/auth/login', [AuthController::class, 'login'])->middleware('thrott
 Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
+
+    // Directory of Workspace Users & Departments for Access Control Selectors
+    Route::get('/users', function (Request $request) {
+        $users = User::orderBy('name')->get(['id', 'name', 'email', 'role', 'department']);
+        $departments = $users->pluck('department')->filter()->unique()->values();
+        return response()->json([
+            'data' => $users,
+            'departments' => $departments,
+        ]);
+    });
 
     // Folders
     Route::get('/folders', [FolderController::class, 'index']);
@@ -29,6 +41,7 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::get('/documents/{document}/audit-logs', [DocumentController::class, 'auditTrail']);
 
     // Granular Sharing & Permissions
+    Route::get('/permissions', [PermissionController::class, 'index']);
     Route::post('/permissions', [PermissionController::class, 'store']);
     Route::delete('/permissions/{permission}', [PermissionController::class, 'destroy']);
 });
