@@ -9,6 +9,7 @@ import {
     Eye,
     FileUp,
     FolderClosed,
+    FolderInput,
     GitBranch,
     History,
     Lock,
@@ -25,9 +26,10 @@ interface DocumentDrawerProps {
     documentId: string | null;
     onClose: () => void;
     onMutated: (message: string) => void;
+    onRequestMove?: (doc: DmsDocument) => void;
 }
 
-export function DocumentDrawer({ documentId, onClose, onMutated }: DocumentDrawerProps) {
+export function DocumentDrawer({ documentId, onClose, onMutated, onRequestMove }: DocumentDrawerProps) {
     const [doc, setDoc] = useState<DmsDocument | null>(null);
     const [canManage, setCanManage] = useState(false);
     const [auditLogs, setAuditLogs] = useState<AuditEntry[]>([]);
@@ -205,6 +207,15 @@ export function DocumentDrawer({ documentId, onClose, onMutated }: DocumentDrawe
                                 className="h-8 px-3 border border-zinc-300 hover:bg-zinc-50 text-zinc-700 rounded text-sm font-medium inline-flex items-center gap-1.5"
                             >
                                 <Archive className="w-3.5 h-3.5" /> Archive
+                            </button>
+                        )}
+                        {canManage && onRequestMove && (
+                            <button
+                                onClick={() => onRequestMove(doc)}
+                                title="Move to folder"
+                                className="p-1.5 text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 rounded"
+                            >
+                                <FolderInput className="w-4 h-4" />
                             </button>
                         )}
                         <button

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
     Archive,
     CheckCircle2,
@@ -8,6 +8,8 @@ import {
     FolderClosed,
     FolderOpen,
     FolderPlus,
+    HardDrive,
+    History,
     Inbox,
     Layers,
     LogOut,
@@ -23,9 +25,10 @@ interface SidebarProps {
     mobileOpen: boolean;
     onCloseMobile: () => void;
     onCreateFolder: () => void;
+    onDropMoveDocument?: (docId: string, targetFolderId: string | null) => void;
 }
 
-const REPO_VIEWS = [
+const WORKFLOW_VIEWS = [
     { status: '', label: 'All Documents', icon: Inbox },
     { status: 'pending_approval', label: 'Approval Queue', icon: Clock },
     { status: 'draft', label: 'Working Drafts', icon: Layers },
@@ -38,13 +41,16 @@ export function Sidebar({
     mobileOpen,
     onCloseMobile,
     onCreateFolder,
+    onDropMoveDocument,
 }: SidebarProps) {
     const { user, logout } = useAuth();
     const { folderId } = useParams();
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
     const activeStatus = searchParams.get('status') ?? '';
+    const activeView = searchParams.get('view') ?? '';
     const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
+    const [dragOverId, setDragOverId] = useState<string | null>(null);
 
     const folderMap = useMemo(() => {
         const map = new Map<string, Folder>();
@@ -63,7 +69,6 @@ export function Sidebar({
         return map;
     }, [folders, folderMap]);
 
-    // Auto-expand active folder and all its ancestors
     useEffect(() => {
         if (!folderId) return;
         setExpandedIds((prev) => {
@@ -86,20 +91,41 @@ export function Sidebar({
         });
     }
 
+    function handleDragOver(e: React.DragEvent, targetId: string) {
+        if (!e.dataTransfer.types.includes('application/x-dms-doc')) return;
+        e.preventDefault();
+        setDragOverId(targetId);
+    }
+
+    function handleDrop(e: React.DragEvent, targetFolderId: string | null) {
+        const docId = e.dataTransfer.getData('application/x-dms-doc');
+        setDragOverId(null);
+        if (docId && onDropMoveDocument) {
+            e.preventDefault();
+            onDropMoveDocument(docId, targetFolderId);
+        }
+    }
+
     function renderFolderNode(folder: Folder, depth = 0) {
         const children = childrenByParent.get(folder.id) ?? [];
         const hasChildren = children.length > 0;
         const isSelected = folderId === folder.id;
         const isExpanded = expandedIds.has(folder.id);
+        const isDropTarget = dragOverId === folder.id;
 
         return (
             <div key={folder.id}>
                 <div
-                    style={{ paddingLeft: `${8 + depth * 14}px` }}
+                    onDragOver={(e) => handleDragOver(e, folder.id)}
+                    onDragLeave={() => setDragOverId(null)}
+                    onDrop={(e) => handleDrop(e, folder.id)}
+                    style={{ paddingLeft: `${10 + depth * 14}px` }}
                     className={`group flex items-center gap-1 pr-2 py-1.5 rounded-md transition ${
-                        isSelected
-                            ? 'bg-zinc-800 text-white font-medium ring-1 ring-zinc-700'
-                            : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900'
+                        isDropTarget
+                            ? 'bg-amber-500/20 text-amber-200 ring-1 ring-amber-400'
+                            : isSelected
+                              ? 'bg-zinc-800 text-white font-medium ring-1 ring-zinc-700'
+                              : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900'
                     }`}
                 >
                     {hasChildren ? (
@@ -148,6 +174,8 @@ export function Sidebar({
     }
 
     const rootFolders = childrenByParent.get(null) ?? [];
+    const isMyVaultRoot = !folderId && activeView === 'drive';
+    const isRecentActive = !folderId && activeView === 'recent';
 
     return (
         <aside
@@ -156,7 +184,7 @@ export function Sidebar({
             } w-64 bg-zinc-950 text-zinc-300 flex-col border-r border-zinc-800/80 shrink-0`}
         >
             <div className="h-14 px-4 flex items-center justify-between border-b border-zinc-800/80">
-                <NavLink to="/documents" className="flex items-center gap-2 text-white">
+                <NavLink to="/documents?view=drive" className="flex items-center gap-2 text-white">
                     <div className="w-6 h-6 rounded bg-white text-zinc-950 flex items-center justify-center">
                         <Shield className="w-4 h-4 stroke-[2.2]" />
                     </div>
@@ -169,14 +197,80 @@ export function Sidebar({
 
             <div className="flex-1 overflow-y-auto px-2.5 py-3 space-y-6">
                 <div>
+                    <div className="px-2 mb-1.5 flex items-center justify-between">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                            Drive Workspace
+                        </span>
+                        <button
+                            onClick={onCreateFolder}
+                            title={folderId ? 'New Subfolder' : 'New Folder'}
+                            className="text-zinc-400 hover:text-white p-0.5 rounded"
+                        >
+                            <FolderPlus className="w-4 h-4" />
+                        </button>
+                    </div>
+
+                    <nav className="space-y-0.5 text-sm">
+                        <div
+                            onDragOver={(e) => handleDragOver(e, 'root')}
+                            onDragLeave={() => setDragOverId(null)}
+                            onDrop={(e) => handleDrop(e, null)}
+                        >
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    navigate('/documents?view=drive');
+                                    onCloseMobile();
+                                }}
+                                className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md transition ${
+                                    dragOverId === 'root'
+                                        ? 'bg-amber-500/20 text-amber-200 ring-1 ring-amber-400'
+                                        : isMyVaultRoot
+                                          ? 'bg-zinc-800 text-white font-medium'
+                                          : 'text-zinc-300 hover:text-white hover:bg-zinc-900'
+                                }`}
+                            >
+                                <HardDrive className="w-4 h-4 shrink-0 text-amber-400" />
+                                <span>My Vault</span>
+                            </button>
+                        </div>
+
+                        {rootFolders.length > 0 && (
+                            <div className="pt-0.5 space-y-0.5">
+                                {rootFolders.map((folder) => renderFolderNode(folder, 0))}
+                            </div>
+                        )}
+
+                        <button
+                            type="button"
+                            onClick={() => {
+                                navigate('/documents?view=recent');
+                                onCloseMobile();
+                            }}
+                            className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md transition mt-1 ${
+                                isRecentActive
+                                    ? 'bg-zinc-800 text-white font-medium'
+                                    : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900'
+                            }`}
+                        >
+                            <History className="w-4 h-4 shrink-0" />
+                            <span>Recently Viewed</span>
+                        </button>
+                    </nav>
+                </div>
+
+                <div>
                     <div className="px-2 mb-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                        Repository
+                        Workflow Queues
                     </div>
                     <nav className="space-y-0.5 text-sm">
-                        {REPO_VIEWS.map((item) => {
+                        {WORKFLOW_VIEWS.map((item) => {
                             const Icon = item.icon;
-                            const isActive = !folderId && activeStatus === item.status;
-                            const to = item.status ? `/documents?status=${item.status}` : '/documents';
+                            const isActive =
+                                !folderId && !activeView && activeStatus === item.status;
+                            const to = item.status
+                                ? `/documents?status=${item.status}`
+                                : '/documents';
                             return (
                                 <button
                                     key={item.status || 'all'}
@@ -195,28 +289,6 @@ export function Sidebar({
                                 </button>
                             );
                         })}
-                    </nav>
-                </div>
-
-                <div>
-                    <div className="px-2 mb-1.5 flex items-center justify-between">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                            Directories
-                        </span>
-                        <button
-                            onClick={onCreateFolder}
-                            title={folderId ? 'Create Subdirectory' : 'Create Directory'}
-                            className="text-zinc-400 hover:text-white p-0.5 rounded"
-                        >
-                            <FolderPlus className="w-4 h-4" />
-                        </button>
-                    </div>
-                    <nav className="space-y-0.5 text-sm">
-                        {rootFolders.length === 0 ? (
-                            <p className="px-2.5 py-1 text-sm text-zinc-600">No directories</p>
-                        ) : (
-                            rootFolders.map((folder) => renderFolderNode(folder, 0))
-                        )}
                     </nav>
                 </div>
             </div>

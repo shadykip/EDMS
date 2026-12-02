@@ -29,11 +29,14 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     // Folders
     Route::get('/folders', [FolderController::class, 'index']);
     Route::post('/folders', [FolderController::class, 'store']);
+    Route::patch('/folders/{folder}/move', [FolderController::class, 'move']);
 
-    // Documents, Versions, Workflow & Previews
+    // Documents, Recently Viewed, Versions, Workflow & Previews
     Route::get('/documents', [DocumentController::class, 'index']);
+    Route::get('/documents/recent', [DocumentController::class, 'recent']);
     Route::post('/documents', [DocumentController::class, 'store']);
     Route::get('/documents/{document}', [DocumentController::class, 'show']);
+    Route::patch('/documents/{document}/move', [DocumentController::class, 'move']);
     Route::post('/documents/{document}/versions', [DocumentController::class, 'uploadVersion']);
     Route::post('/documents/{document}/status', [DocumentController::class, 'transitionStatus']);
     Route::post('/documents/{document}/rollback/{version}', [DocumentController::class, 'rollback']);

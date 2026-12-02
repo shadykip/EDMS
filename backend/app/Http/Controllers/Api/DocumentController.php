@@ -12,6 +12,7 @@ use App\Services\DocumentWorkflowService;
 use App\Services\PermissionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class DocumentController extends Controller
 {
@@ -45,7 +46,9 @@ class DocumentController extends Controller
             $query->where('status', $status);
         }
 
-        if ($folderId = $request->query('folder_id')) {
+        if ($request->boolean('root_only')) {
+            $query->whereNull('folder_id');
+        } elseif ($folderId = $request->query('folder_id')) {
             $query->where('folder_id', $folderId);
         }
 
@@ -53,7 +56,57 @@ class DocumentController extends Controller
             $query->whereJsonContains('tags', $tag);
         }
 
-        return response()->json($query->paginate(20));
+        $paginated = $query->paginate(30);
+        $paginated->getCollection()->transform(function (Document $doc) use ($user) {
+            $arr = $doc->toArray();
+            $arr['can_manage'] = $this->permissions->canManageDocument($user, $doc);
+            return $arr;
+        });
+
+        return response()->json($paginated);
+    }
+
+    /**
+     * Recently Viewed documents for the authenticated user (derived from immutable audit_logs).
+     */
+    public function recent(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $recentRows = AuditLog::query()
+            ->select('auditable_id', DB::raw('MAX(created_at) as last_viewed_at'))
+            ->where('actor_id', $user->id)
+            ->where('auditable_type', 'document')
+            ->groupBy('auditable_id')
+            ->orderByDesc('last_viewed_at')
+            ->limit(25)
+            ->get();
+
+        if ($recentRows->isEmpty()) {
+            return response()->json(['data' => []]);
+        }
+
+        $viewedAtMap = $recentRows->pluck('last_viewed_at', 'auditable_id');
+        $orderedIds = $recentRows->pluck('auditable_id')->all();
+
+        $query = Document::query()
+            ->with(['currentVersion', 'owner:id,name,email', 'folder:id,name'])
+            ->whereIn('id', $orderedIds);
+
+        $this->permissions->applyDocumentVisibilityScope($query, $user);
+
+        $docs = $query->get()
+            ->sortBy(fn (Document $doc) => array_search($doc->id, $orderedIds, true))
+            ->take(12)
+            ->values()
+            ->map(function (Document $doc) use ($user, $viewedAtMap) {
+                $arr = $doc->toArray();
+                $arr['can_manage'] = $this->permissions->canManageDocument($user, $doc);
+                $arr['last_viewed_at'] = $viewedAtMap->get($doc->id);
+                return $arr;
+            });
+
+        return response()->json(['data' => $docs]);
     }
 
     public function store(Request $request): JsonResponse
@@ -87,14 +140,76 @@ class DocumentController extends Controller
 
     public function show(Request $request, Document $document): JsonResponse
     {
-        abort_unless($this->permissions->canViewDocument($request->user(), $document), 403);
+        $user = $request->user();
+        abort_unless($this->permissions->canViewDocument($user, $document), 403);
 
         $document->load(['currentVersion', 'versions.uploader:id,name', 'owner:id,name,email', 'folder:id,name']);
 
+        AuditLog::create([
+            'actor_id' => $user->id,
+            'action' => 'document.viewed',
+            'auditable_type' => 'document',
+            'auditable_id' => $document->id,
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
+
         return response()->json([
             'data' => $document,
-            'can_manage' => $this->permissions->canManageDocument($request->user(), $document),
+            'can_manage' => $this->permissions->canManageDocument($user, $document),
         ]);
+    }
+
+    public function move(Request $request, Document $document): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless(
+            $this->permissions->canManageDocument($user, $document),
+            403,
+            'You do not have permission to move this document.'
+        );
+
+        $validated = $request->validate([
+            'folder_id' => ['nullable', 'uuid', 'exists:folders,id'],
+        ]);
+
+        $targetFolderId = $validated['folder_id'] ?? null;
+
+        if ($targetFolderId !== null) {
+            $targetFolder = Folder::findOrFail($targetFolderId);
+            abort_unless(
+                $this->permissions->canManageFolder($user, $targetFolder),
+                403,
+                'You do not have write access to the destination folder.'
+            );
+        } else {
+            abort_unless(
+                in_array($user->role, ['admin', 'manager'], true) || $document->owner_id === $user->id,
+                403,
+                'Only document owners or workspace managers can move documents to the root vault.'
+            );
+        }
+
+        $oldFolderId = $document->folder_id;
+        if ($oldFolderId === $targetFolderId) {
+            return response()->json(['data' => $document]);
+        }
+
+        $document->update(['folder_id' => $targetFolderId]);
+        $document->load('folder:id,name');
+
+        AuditLog::create([
+            'actor_id' => $user->id,
+            'action' => 'document.moved',
+            'auditable_type' => 'document',
+            'auditable_id' => $document->id,
+            'old_values' => ['folder_id' => $oldFolderId],
+            'new_values' => ['folder_id' => $targetFolderId],
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
+
+        return response()->json(['data' => $document]);
     }
 
     public function uploadVersion(Request $request, Document $document): JsonResponse

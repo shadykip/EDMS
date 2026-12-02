@@ -28,6 +28,8 @@ export interface DmsDocument {
   description: string | null;
   status: 'draft' | 'pending_approval' | 'approved' | 'archived';
   tags: string[];
+  can_manage?: boolean;
+  last_viewed_at?: string;
   created_at: string;
   updated_at: string;
   owner?: { id: number; name: string; email: string };
@@ -41,6 +43,9 @@ export interface Folder {
   parent_id: string | null;
   name: string;
   department: string | null;
+  can_manage?: boolean;
+  documents_count?: number;
+  children_count?: number;
 }
 
 export interface AuditEntry {

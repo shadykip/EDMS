@@ -16,14 +16,23 @@ class FolderController extends Controller
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
-        $query = Folder::query()->orderBy('name');
+        $query = Folder::query()
+            ->withCount(['documents', 'children'])
+            ->orderBy('name');
 
         if (! $request->boolean('all')) {
             $parentId = $request->query('parent_id');
             $parentId ? $query->where('parent_id', $parentId) : $query->whereNull('parent_id');
         }
 
-        $visible = $query->get()->filter(fn (Folder $folder) => $this->permissions->canViewFolder($user, $folder))->values();
+        $visible = $query->get()
+            ->filter(fn (Folder $folder) => $this->permissions->canViewFolder($user, $folder))
+            ->map(function (Folder $folder) use ($user) {
+                $arr = $folder->toArray();
+                $arr['can_manage'] = $this->permissions->canManageFolder($user, $folder);
+                return $arr;
+            })
+            ->values();
 
         return response()->json(['data' => $visible]);
     }
@@ -60,5 +69,59 @@ class FolderController extends Controller
         ]);
 
         return response()->json(['data' => $folder], 201);
+    }
+
+    public function move(Request $request, Folder $folder): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($this->permissions->canManageFolder($user, $folder), 403, 'You do not have permission to move this folder.');
+
+        $validated = $request->validate([
+            'parent_id' => ['nullable', 'uuid', 'exists:folders,id'],
+        ]);
+
+        $targetParentId = $validated['parent_id'] ?? null;
+
+        if ($targetParentId === $folder->id) {
+            abort(422, 'Cannot move a folder into itself.');
+        }
+
+        if ($targetParentId !== null) {
+            $targetParent = Folder::findOrFail($targetParentId);
+            abort_unless(
+                $this->permissions->canManageFolder($user, $targetParent),
+                403,
+                'You do not have write access to the destination folder.'
+            );
+
+            // Prevent cyclic hierarchy (moving a parent into any of its own descendants)
+            $cursor = $targetParent;
+            while ($cursor && $cursor->parent_id) {
+                if ($cursor->parent_id === $folder->id) {
+                    abort(422, 'Cannot move a folder into one of its own subfolders.');
+                }
+                $cursor = Folder::find($cursor->parent_id);
+            }
+        }
+
+        $oldParentId = $folder->parent_id;
+        if ($oldParentId === $targetParentId) {
+            return response()->json(['data' => $folder]);
+        }
+
+        $folder->update(['parent_id' => $targetParentId]);
+
+        AuditLog::create([
+            'actor_id' => $user->id,
+            'action' => 'folder.moved',
+            'auditable_type' => 'folder',
+            'auditable_id' => $folder->id,
+            'old_values' => ['parent_id' => $oldParentId],
+            'new_values' => ['parent_id' => $targetParentId],
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
+
+        return response()->json(['data' => $folder]);
     }
 }

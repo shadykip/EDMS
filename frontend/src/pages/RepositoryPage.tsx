@@ -1,8 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { Check, FolderPlus, Lock, SlidersHorizontal, X } from 'lucide-react';
+import {
+    AlertCircle,
+    Check,
+    FolderPlus,
+    LayoutGrid,
+    List,
+    Lock,
+    SlidersHorizontal,
+    X,
+} from 'lucide-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, type DmsDocument, type Folder } from '../api/client';
 import { AccessControlPanel } from '../components/common/AccessControlPanel';
+import { MoveItemModal, type MoveTarget } from '../components/common/MoveItemModal';
 import { STATUS_CONFIG } from '../components/common/StatusBadge';
 import { DocumentDrawer } from '../components/documents/DocumentDrawer';
 import { DocumentTable } from '../components/documents/DocumentTable';
@@ -16,15 +26,16 @@ export function RepositoryPage() {
     const navigate = useNavigate();
 
     const statusFilter = searchParams.get('status') ?? '';
+    const viewFilter = searchParams.get('view') ?? '';
     const [searchQuery, setSearchQuery] = useState(searchParams.get('q') ?? '');
+    const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
 
     const [documents, setDocuments] = useState<DmsDocument[]>([]);
-    const [folders, setFolders] = useState<Folder[]>([]);
     const [allFolders, setAllFolders] = useState<Folder[]>([]);
     const [loading, setLoading] = useState(false);
     const [mobileNavOpen, setMobileNavOpen] = useState(false);
     const [showUpload, setShowUpload] = useState(false);
-    const [toast, setToast] = useState<string | null>(null);
+    const [toast, setToast] = useState<{ text: string; isError?: boolean } | null>(null);
 
     // Create Folder Modal State
     const [showFolderModal, setShowFolderModal] = useState(false);
@@ -33,17 +44,19 @@ export function RepositoryPage() {
     const [creatingFolder, setCreatingFolder] = useState(false);
     const [folderError, setFolderError] = useState<string | null>(null);
 
-    // Folder Access Modal State
-    const [showFolderAccess, setShowFolderAccess] = useState(false);
+    // Folder Access Modal State (supports active folder or a folder card)
+    const [accessFolder, setAccessFolder] = useState<Folder | null>(null);
 
-    function notify(msg: string) {
-        setToast(msg);
-        setTimeout(() => setToast(null), 3200);
+    // Move Modal State
+    const [moveTarget, setMoveTarget] = useState<MoveTarget | null>(null);
+
+    function notify(text: string, isError = false) {
+        setToast({ text, isError });
+        setTimeout(() => setToast(null), 3500);
     }
 
     async function loadFolders() {
         const res = await api.request<{ data: Folder[] }>('/folders?all=1');
-        setFolders(res.data);
         setAllFolders(res.data);
     }
 
@@ -53,16 +66,27 @@ export function RepositoryPage() {
 
     useEffect(() => {
         fetchDocuments();
-    }, [folderId, statusFilter, searchParams]);
+    }, [folderId, statusFilter, viewFilter, searchParams]);
 
     async function fetchDocuments() {
         setLoading(true);
         try {
+            if (!folderId && viewFilter === 'recent') {
+                const res = await api.request<{ data: DmsDocument[] }>('/documents/recent');
+                setDocuments(res.data);
+                return;
+            }
+
             const params = new URLSearchParams();
             const q = searchParams.get('q') ?? '';
             if (q.trim()) params.set('q', q.trim());
             if (statusFilter) params.set('status', statusFilter);
-            if (folderId) params.set('folder_id', folderId);
+
+            if (folderId) {
+                params.set('folder_id', folderId);
+            } else if (viewFilter === 'drive' && !q.trim() && !statusFilter) {
+                params.set('root_only', '1');
+            }
 
             const res = await api.request<{ data: DmsDocument[] }>(`/documents?${params.toString()}`);
             setDocuments(res.data);
@@ -80,6 +104,7 @@ export function RepositoryPage() {
 
     function handleStatusPill(status: string) {
         const next = new URLSearchParams(searchParams);
+        next.delete('view');
         if (status) next.set('status', status);
         else next.delete('status');
         setSearchParams(next);
@@ -111,6 +136,22 @@ export function RepositoryPage() {
         }
     }
 
+    async function handleDropMoveDocument(targetDocId: string, targetFolderId: string | null) {
+        try {
+            await api.request(`/documents/${targetDocId}/move`, {
+                method: 'PATCH',
+                body: JSON.stringify({ folder_id: targetFolderId }),
+            });
+            const destName = targetFolderId
+                ? allFolders.find((f) => f.id === targetFolderId)?.name ?? 'folder'
+                : 'My Vault (Root)';
+            notify(`Moved document to ${destName}`);
+            await Promise.all([fetchDocuments(), loadFolders()]);
+        } catch (err: any) {
+            notify(err.message, true);
+        }
+    }
+
     async function handleDownload(targetDocId: string) {
         const res = await api.request<{ url: string }>(
             `/documents/${targetDocId}/presigned-url?download=true`
@@ -128,39 +169,68 @@ export function RepositoryPage() {
             curr = curr.parent_id ? byId.get(curr.parent_id) : undefined;
         }
     }
+
+    // Folders displayed as Drive cards in the main pane
+    const childFolders = folderId
+        ? allFolders.filter((f) => f.parent_id === folderId)
+        : viewFilter === 'drive' && !statusFilter && !(searchParams.get('q') ?? '').trim()
+          ? allFolders.filter((f) => !f.parent_id || !allFolders.some((p) => p.id === f.parent_id))
+          : [];
+
     const basePath = folderId ? `/folders/${folderId}` : '/documents';
     const querySuffix = searchParams.toString() ? `?${searchParams.toString()}` : '';
 
     return (
         <div className="h-full flex bg-zinc-50 overflow-hidden">
             {toast && (
-                <div className="fixed bottom-4 right-4 z-50 bg-zinc-900 text-white border border-zinc-700 px-3.5 py-2 rounded-md shadow-lg text-sm flex items-center gap-2">
-                    <Check className="w-4 h-4 text-emerald-400" />
-                    <span>{toast}</span>
+                <div
+                    className={`fixed bottom-4 right-4 z-50 px-3.5 py-2 rounded-md shadow-lg text-sm flex items-center gap-2 border ${
+                        toast.isError
+                            ? 'bg-red-950 text-red-100 border-red-800'
+                            : 'bg-zinc-900 text-white border-zinc-700'
+                    }`}
+                >
+                    {toast.isError ? (
+                        <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+                    ) : (
+                        <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+                    )}
+                    <span>{toast.text}</span>
                 </div>
             )}
 
             <Sidebar
-                folders={folders}
+                folders={allFolders}
                 mobileOpen={mobileNavOpen}
                 onCloseMobile={() => setMobileNavOpen(false)}
                 onCreateFolder={() => {
                     setFolderError(null);
                     setShowFolderModal(true);
                 }}
+                onDropMoveDocument={handleDropMoveDocument}
             />
 
             <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
                 <Topbar
                     activeFolder={activeFolder}
                     folderBreadcrumbs={folderBreadcrumbs}
-                    statusFilter={statusFilter}
+                    statusFilter={
+                        viewFilter === 'recent'
+                            ? 'recently_viewed'
+                            : viewFilter === 'drive'
+                              ? 'my_vault'
+                              : statusFilter
+                    }
                     searchQuery={searchQuery}
                     onSearchChange={setSearchQuery}
                     onSearchSubmit={handleSearchSubmit}
                     onOpenMobileNav={() => setMobileNavOpen(true)}
                     onOpenUpload={() => setShowUpload(true)}
-                    onOpenFolderAccess={activeFolder ? () => setShowFolderAccess(true) : undefined}
+                    onOpenFolderAccess={
+                        activeFolder && activeFolder.can_manage !== false
+                            ? () => setAccessFolder(activeFolder)
+                            : undefined
+                    }
                 />
 
                 <div className="bg-white border-b border-zinc-200 px-4 py-2 flex items-center justify-between gap-4 text-sm shrink-0">
@@ -171,7 +241,7 @@ export function RepositoryPage() {
                                 key={st || 'all'}
                                 onClick={() => handleStatusPill(st)}
                                 className={`px-2.5 py-1 rounded-md text-sm transition whitespace-nowrap ${
-                                    statusFilter === st
+                                    !viewFilter && statusFilter === st
                                         ? 'bg-zinc-900 text-white font-medium'
                                         : 'text-zinc-600 hover:bg-zinc-100'
                                 }`}
@@ -180,16 +250,69 @@ export function RepositoryPage() {
                             </button>
                         ))}
                     </div>
-                    <span className="text-sm text-zinc-400 font-mono tabular-nums shrink-0">
-                        {documents.length} {documents.length === 1 ? 'record' : 'records'}
-                    </span>
+
+                    <div className="flex items-center gap-3 shrink-0">
+                        <span className="text-sm text-zinc-400 font-mono tabular-nums">
+                            {documents.length} {documents.length === 1 ? 'record' : 'records'}
+                        </span>
+                        <div className="inline-flex rounded-md border border-zinc-200 p-0.5 bg-zinc-50">
+                            <button
+                                type="button"
+                                onClick={() => setViewMode('list')}
+                                title="List view"
+                                className={`p-1 rounded ${
+                                    viewMode === 'list'
+                                        ? 'bg-white text-zinc-900 shadow-2xs'
+                                        : 'text-zinc-400 hover:text-zinc-700'
+                                }`}
+                            >
+                                <List className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setViewMode('grid')}
+                                title="Grid view"
+                                className={`p-1 rounded ${
+                                    viewMode === 'grid'
+                                        ? 'bg-white text-zinc-900 shadow-2xs'
+                                        : 'text-zinc-400 hover:text-zinc-700'
+                                }`}
+                            >
+                                <LayoutGrid className="w-3.5 h-3.5" />
+                            </button>
+                        </div>
+                    </div>
                 </div>
 
                 <DocumentTable
+                    folders={childFolders}
                     documents={documents}
                     loading={loading}
+                    viewMode={viewMode}
+                    showLocationColumn={!folderId}
                     selectedDocId={docId}
+                    onOpenFolder={(targetId) => navigate(`/folders/${targetId}`)}
+                    onMoveFolder={(f) =>
+                        setMoveTarget({
+                            kind: 'folder',
+                            id: f.id,
+                            title: f.name,
+                            currentParentId: f.parent_id,
+                        })
+                    }
+                    onFolderAccess={(f) => setAccessFolder(f)}
                     onSelect={(id) => navigate(`/documents/${id}${querySuffix}`)}
+                    onMoveDocument={(d) =>
+                        setMoveTarget({
+                            kind: 'document',
+                            id: d.id,
+                            title: d.title,
+                            currentFolderId: d.folder_id,
+                        })
+                    }
+                    onDropMoveDocument={(targetDocId, targetFolderId) =>
+                        handleDropMoveDocument(targetDocId, targetFolderId)
+                    }
                     onDownload={handleDownload}
                 />
             </div>
@@ -200,7 +323,16 @@ export function RepositoryPage() {
                 onMutated={(msg) => {
                     notify(msg);
                     fetchDocuments();
+                    loadFolders();
                 }}
+                onRequestMove={(d) =>
+                    setMoveTarget({
+                        kind: 'document',
+                        id: d.id,
+                        title: d.title,
+                        currentFolderId: d.folder_id,
+                    })
+                }
             />
 
             <UploadModal
@@ -210,6 +342,18 @@ export function RepositoryPage() {
                 onUploaded={(doc) => {
                     notify(`Registered ${doc.reference_code}`);
                     fetchDocuments();
+                    loadFolders();
+                }}
+            />
+
+            <MoveItemModal
+                target={moveTarget}
+                folders={allFolders}
+                onClose={() => setMoveTarget(null)}
+                onMoved={(msg) => {
+                    notify(msg);
+                    fetchDocuments();
+                    loadFolders();
                 }}
             />
 
@@ -219,7 +363,11 @@ export function RepositoryPage() {
                         <div className="px-5 py-3.5 border-b border-zinc-200 flex items-center justify-between">
                             <div className="flex items-center gap-2 font-semibold text-zinc-900">
                                 <FolderPlus className="w-4 h-4" />
-                                <span>{activeFolder ? `New Subdirectory in ${activeFolder.name}` : 'New Root Directory'}</span>
+                                <span>
+                                    {activeFolder
+                                        ? `New Subfolder in ${activeFolder.name}`
+                                        : 'New Folder in My Vault'}
+                                </span>
                             </div>
                             <button
                                 onClick={() => setShowFolderModal(false)}
@@ -237,7 +385,7 @@ export function RepositoryPage() {
                             )}
                             <div>
                                 <label className="block text-xs font-medium text-zinc-600 mb-1">
-                                    Directory Name
+                                    Folder Name
                                 </label>
                                 <input
                                     type="text"
@@ -274,7 +422,7 @@ export function RepositoryPage() {
                                     disabled={creatingFolder}
                                     className="h-9 px-3.5 bg-zinc-900 hover:bg-zinc-800 disabled:opacity-50 text-white rounded-md font-medium"
                                 >
-                                    {creatingFolder ? 'Creating...' : 'Create Directory'}
+                                    {creatingFolder ? 'Creating...' : 'Create Folder'}
                                 </button>
                             </div>
                         </form>
@@ -282,16 +430,16 @@ export function RepositoryPage() {
                 </div>
             )}
 
-            {showFolderAccess && activeFolder && (
+            {accessFolder && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/40 backdrop-blur-[1px] p-4">
                     <div className="w-full max-w-lg bg-white rounded-xl border border-zinc-200 shadow-2xl overflow-hidden max-h-[85vh] flex flex-col">
                         <div className="px-5 py-3.5 border-b border-zinc-200 flex items-center justify-between">
                             <div className="flex items-center gap-2 font-semibold text-zinc-900">
                                 <Lock className="w-4 h-4" />
-                                <span>Directory Access — {activeFolder.name}</span>
+                                <span>Directory Access — {accessFolder.name}</span>
                             </div>
                             <button
-                                onClick={() => setShowFolderAccess(false)}
+                                onClick={() => setAccessFolder(null)}
                                 className="p-1 text-zinc-400 hover:text-zinc-900 rounded"
                             >
                                 <X className="w-4 h-4" />
@@ -299,12 +447,12 @@ export function RepositoryPage() {
                         </div>
                         <div className="p-5 overflow-y-auto">
                             <p className="text-xs text-zinc-500 mb-4">
-                                Permissions granted on this directory automatically cascade to all child subdirectories and documents inside it.
+                                Permissions granted on this folder automatically cascade to all child subfolders and documents inside it.
                             </p>
                             <AccessControlPanel
                                 resourceType="folder"
-                                resourceId={activeFolder.id}
-                                canManage={true}
+                                resourceId={accessFolder.id}
+                                canManage={accessFolder.can_manage !== false}
                                 onChanged={(msg) => notify(msg)}
                             />
                         </div>
