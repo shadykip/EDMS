@@ -16,39 +16,37 @@ class FolderController extends Controller
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
-        $parentId = $request->query('parent_id');
+        $query = Folder::query()->orderBy('name');
 
-        $folders = Folder::query()
-            ->when($parentId, fn($q) => $q->where('parent_id', $parentId), fn($q) => $q->whereNull('parent_id'))
-            ->orderBy('name')
-            ->get()
-            ->filter(fn(Folder $folder) => $this->permissions->canViewFolder($user, $folder))
-            ->values();
+        if (! $request->boolean('all')) {
+            $parentId = $request->query('parent_id');
+            $parentId ? $query->where('parent_id', $parentId) : $query->whereNull('parent_id');
+        }
 
-        return response()->json(['data' => $folders]);
+        $visible = $query->get()->filter(fn (Folder $folder) => $this->permissions->canViewFolder($user, $folder))->values();
+
+        return response()->json(['data' => $visible]);
     }
 
     public function store(Request $request): JsonResponse
     {
         $user = $request->user();
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
             'parent_id' => ['nullable', 'uuid', 'exists:folders,id'],
             'department' => ['nullable', 'string', 'max:100'],
-            'inherit_permissions' => ['boolean'],
         ]);
 
-        if (! empty($data['parent_id'])) {
-            $parent = Folder::findOrFail($data['parent_id']);
-            abort_unless($this->permissions->canManageFolder($user, $parent), 403, 'Cannot create subfolder here.');
+        if (! empty($validated['parent_id'])) {
+            $parent = Folder::findOrFail($validated['parent_id']);
+            abort_unless($this->permissions->canManageFolder($user, $parent), 403, 'No write access to parent directory.');
         }
 
         $folder = Folder::create([
-            'name' => $data['name'],
-            'parent_id' => $data['parent_id'] ?? null,
-            'owner_id' => $user->id,
-            'department' => $data['department'] ?? $user->department,
-            'inherit_permissions' => $data['inherit_permissions'] ?? true,
+            'name' => $validated['name'],
+            'parent_id' => $validated['parent_id'] ?? null,
+            'department' => $validated['department'] ?? $user->department,
+            'created_by' => $user->id,
         ]);
 
         AuditLog::create([
@@ -56,7 +54,7 @@ class FolderController extends Controller
             'action' => 'folder.created',
             'auditable_type' => 'folder',
             'auditable_id' => $folder->id,
-            'new_values' => ['name' => $folder->name, 'parent_id' => $folder->parent_id],
+            'new_values' => $folder->toArray(),
             'ip_address' => $request->ip(),
             'user_agent' => $request->userAgent(),
         ]);

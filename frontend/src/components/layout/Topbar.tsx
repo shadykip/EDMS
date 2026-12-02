@@ -5,6 +5,7 @@ import { type Folder } from '../../api/client';
 
 interface TopbarProps {
     activeFolder?: Folder;
+    folderBreadcrumbs?: Folder[];
     statusFilter: string;
     searchQuery: string;
     onSearchChange: (value: string) => void;
@@ -16,6 +17,7 @@ interface TopbarProps {
 
 export function Topbar({
     activeFolder,
+    folderBreadcrumbs = [],
     statusFilter,
     searchQuery,
     onSearchChange,
@@ -55,12 +57,24 @@ export function Topbar({
                     >
                         Vault
                     </button>
-                    {activeFolder && (
-                        <>
-                            <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
-                            <span className="text-zinc-900 font-medium truncate">{activeFolder.name}</span>
-                        </>
-                    )}
+                    {folderBreadcrumbs.map((crumb, idx) => {
+                        const isLast = idx === folderBreadcrumbs.length - 1;
+                        return (
+                            <React.Fragment key={crumb.id}>
+                                <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
+                                {isLast ? (
+                                    <span className="text-zinc-900 font-medium truncate">{crumb.name}</span>
+                                ) : (
+                                    <button
+                                        onClick={() => navigate(`/folders/${crumb.id}`)}
+                                        className="hover:text-zinc-900 font-medium text-zinc-700 truncate"
+                                    >
+                                        {crumb.name}
+                                    </button>
+                                )}
+                            </React.Fragment>
+                        );
+                    })}
                     {statusFilter && (
                         <>
                             <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />

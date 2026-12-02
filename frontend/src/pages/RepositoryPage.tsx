@@ -42,17 +42,9 @@ export function RepositoryPage() {
     }
 
     async function loadFolders() {
-        const query = folderId ? `?parent_id=${folderId}` : '';
-        const [childRes, rootRes] = await Promise.all([
-            api.request<{ data: Folder[] }>(`/folders${query}`),
-            api.request<{ data: Folder[] }>('/folders'),
-        ]);
-        setFolders(childRes.data);
-        setAllFolders((prev) => {
-            const map = new Map<string, Folder>();
-            [...prev, ...rootRes.data, ...childRes.data].forEach((f) => map.set(f.id, f));
-            return Array.from(map.values());
-        });
+        const res = await api.request<{ data: Folder[] }>('/folders?all=1');
+        setFolders(res.data);
+        setAllFolders(res.data);
     }
 
     useEffect(() => {
@@ -127,6 +119,15 @@ export function RepositoryPage() {
     }
 
     const activeFolder = allFolders.find((f) => f.id === folderId);
+    const folderBreadcrumbs: Folder[] = [];
+    {
+        const byId = new Map(allFolders.map((f) => [f.id, f]));
+        let curr = activeFolder;
+        while (curr) {
+            folderBreadcrumbs.unshift(curr);
+            curr = curr.parent_id ? byId.get(curr.parent_id) : undefined;
+        }
+    }
     const basePath = folderId ? `/folders/${folderId}` : '/documents';
     const querySuffix = searchParams.toString() ? `?${searchParams.toString()}` : '';
 
@@ -152,6 +153,7 @@ export function RepositoryPage() {
             <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
                 <Topbar
                     activeFolder={activeFolder}
+                    folderBreadcrumbs={folderBreadcrumbs}
                     statusFilter={statusFilter}
                     searchQuery={searchQuery}
                     onSearchChange={setSearchQuery}
