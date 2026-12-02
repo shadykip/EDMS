@@ -36,6 +36,7 @@ services:
         condition: service_healthy
     networks:
       - dms_internal
+      - dms_public
 
   # PostgreSQL 17 Database
   postgres:
