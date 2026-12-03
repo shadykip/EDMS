@@ -52,7 +52,7 @@ export function Topbar({
 
                 <div className="flex items-center gap-1.5 text-sm text-zinc-500 truncate">
                     <button
-                        onClick={() => navigate('/documents')}
+                        onClick={() => navigate('/documents?view=drive')}
                         className="hover:text-zinc-900 font-medium text-zinc-700"
                     >
                         Vault

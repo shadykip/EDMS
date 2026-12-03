@@ -174,8 +174,8 @@ export function RepositoryPage() {
     const childFolders = folderId
         ? allFolders.filter((f) => f.parent_id === folderId)
         : viewFilter === 'drive' && !statusFilter && !(searchParams.get('q') ?? '').trim()
-          ? allFolders.filter((f) => !f.parent_id || !allFolders.some((p) => p.id === f.parent_id))
-          : [];
+            ? allFolders.filter((f) => !f.parent_id || !allFolders.some((p) => p.id === f.parent_id))
+            : [];
 
     const basePath = folderId ? `/folders/${folderId}` : '/documents';
     const querySuffix = searchParams.toString() ? `?${searchParams.toString()}` : '';
@@ -184,11 +184,10 @@ export function RepositoryPage() {
         <div className="h-full flex bg-zinc-50 overflow-hidden">
             {toast && (
                 <div
-                    className={`fixed bottom-4 right-4 z-50 px-3.5 py-2 rounded-md shadow-lg text-sm flex items-center gap-2 border ${
-                        toast.isError
-                            ? 'bg-red-950 text-red-100 border-red-800'
-                            : 'bg-zinc-900 text-white border-zinc-700'
-                    }`}
+                    className={`fixed bottom-4 right-4 z-50 px-3.5 py-2 rounded-md shadow-lg text-sm flex items-center gap-2 border ${toast.isError
+                        ? 'bg-red-950 text-red-100 border-red-800'
+                        : 'bg-zinc-900 text-white border-zinc-700'
+                        }`}
                 >
                     {toast.isError ? (
                         <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
@@ -218,8 +217,8 @@ export function RepositoryPage() {
                         viewFilter === 'recent'
                             ? 'recently_viewed'
                             : viewFilter === 'drive'
-                              ? 'my_vault'
-                              : statusFilter
+                                ? 'my_vault'
+                                : statusFilter
                     }
                     searchQuery={searchQuery}
                     onSearchChange={setSearchQuery}
@@ -240,11 +239,10 @@ export function RepositoryPage() {
                             <button
                                 key={st || 'all'}
                                 onClick={() => handleStatusPill(st)}
-                                className={`px-2.5 py-1 rounded-md text-sm transition whitespace-nowrap ${
-                                    !viewFilter && statusFilter === st
-                                        ? 'bg-zinc-900 text-white font-medium'
-                                        : 'text-zinc-600 hover:bg-zinc-100'
-                                }`}
+                                className={`px-2.5 py-1 rounded-md text-sm transition whitespace-nowrap ${!viewFilter && statusFilter === st
+                                    ? 'bg-zinc-900 text-white font-medium'
+                                    : 'text-zinc-600 hover:bg-zinc-100'
+                                    }`}
                             >
                                 {st ? STATUS_CONFIG[st].label : 'All'}
                             </button>
@@ -260,11 +258,10 @@ export function RepositoryPage() {
                                 type="button"
                                 onClick={() => setViewMode('list')}
                                 title="List view"
-                                className={`p-1 rounded ${
-                                    viewMode === 'list'
-                                        ? 'bg-white text-zinc-900 shadow-2xs'
-                                        : 'text-zinc-400 hover:text-zinc-700'
-                                }`}
+                                className={`p-1 rounded ${viewMode === 'list'
+                                    ? 'bg-white text-zinc-900 shadow-2xs'
+                                    : 'text-zinc-400 hover:text-zinc-700'
+                                    }`}
                             >
                                 <List className="w-3.5 h-3.5" />
                             </button>
@@ -272,11 +269,10 @@ export function RepositoryPage() {
                                 type="button"
                                 onClick={() => setViewMode('grid')}
                                 title="Grid view"
-                                className={`p-1 rounded ${
-                                    viewMode === 'grid'
-                                        ? 'bg-white text-zinc-900 shadow-2xs'
-                                        : 'text-zinc-400 hover:text-zinc-700'
-                                }`}
+                                className={`p-1 rounded ${viewMode === 'grid'
+                                    ? 'bg-white text-zinc-900 shadow-2xs'
+                                    : 'text-zinc-400 hover:text-zinc-700'
+                                    }`}
                             >
                                 <LayoutGrid className="w-3.5 h-3.5" />
                             </button>
